@@ -1,0 +1,63 @@
+<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>谎言的代价 · 第一局</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#09151a;color:#f8f4e6;min-height:100svh;display:grid;place-items:center;font-family:system-ui,"Microsoft Yahei",sans-serif}main{width:min(100%,1100px);padding:clamp(13px,3vw,35px);background:radial-gradient(ellipse at 50% 30%,#234343,#0c1d22 75%);border:1px solid #3e5550;border-radius:18px}header,footer,nav,.spread,.answers{display:flex;align-items:center;gap:9px}header{justify-content:space-between;color:#e6c68f;font-size:14px;letter-spacing:1px}h1{font: bold clamp(23px,3vw,34px) serif;margin:12px 0 7px}p{line-height:1.65;margin:5px 0;font-size:clamp(14px,1.65vw,18px)}.muted{color:#b6c9c3}button{background:#18343a;color:#edf4f0;border:1px solid #53716e;border-radius:9px;padding:11px 13px;font:bold 15px system-ui;cursor:pointer;touch-action:manipulation}button:hover{border-color:#fad292}button:disabled{opacity:.42;cursor:default}.on,.gold{color:#241d13;background:#f3d69f;border-color:#f3d69f}header button{padding:6px 10px;font-size:13px}.spread{--w:min(14.6vw,12svh,102px);--g:min(2vw,18px);gap:var(--g);justify-content:center;background:radial-gradient(ellipse,#166256,#0d3a37);border:1px solid #72836c;border-radius:15px;padding:22px 0;margin:14px 0;box-shadow:inset 0 0 35px #061c1e75}.card{display:grid;grid-template-rows:1fr 1fr 1fr;width:var(--w);aspect-ratio:5/7;background:linear-gradient(140deg,#fffefa,#f2ebdb);color:#172127;border-radius:8%;padding:0.19em;font:bold calc(var(--w)*.235) Georgia,serif;box-shadow:0 4px 8px #041c20a6;transition:transform .65s,background .4s}.card b{font-size:1.7em;justify-self:center;line-height:1}.card i{transform:rotate(180deg);font-style:normal}.red{color:#b43839}.dark{background:repeating-linear-gradient(45deg,#173258 0px,#173258 4px,#314e74 4px,#314e74 6px);border:3px solid ivory;color:#ffdfac;align-items:center}.dark b{font-size:1.2em}.first{margin-right:min(4vw,38px)}.swap #five{transform:translateX(calc(var(--w) + var(--g)))}.swap #jack{transform:translateX(calc(-1 * (var(--w) + var(--g))));z-index:1}
+.answers{margin:8px 0}.answers div{flex:1;border:1px solid #436260;border-radius:10px;padding:9px;background:#0f242b;font-size:14px}.answers b{margin-left:6px;font-size:18px;color:#ffda96}.answers em{color:#9ce1ce;font-size:14px;font-style:normal}nav,footer{margin-top:12px}nav button,footer button{flex:1;white-space:nowrap}#note{min-height:3.35em}#note strong{color:#f1d19a}#info{border-top:1px solid #405b5a;padding-top:10px;color:#bcd3ca}#info b{color:#f8dbac}[hidden]{display:none!important}
+@media(max-width:550px){main{border:0}footer button,nav button{padding:12px 4px;font-size:14px}.answers div{padding:7px 5px;font-size:13px}.answers em{display:block}header{font-size:12px}.spread{padding:27px 0}#note{min-height:4.9em}}
+@media(orientation:landscape) and (max-height:580px){main{padding:9px 18px}header{float:right}h1{margin:3px 0;font-size:20px}p{font-size:13px;line-height:1.45}.spread{--w:16svh;padding:9px;margin:7px 0}.answers,.spread,footer,nav{margin-top:6px;margin-bottom:6px}.answers div,button{padding:5px 10px;font-size:13px}#note{min-height:2.95em}.answers b{font-size:14px}}
+</style>
+<main>
+<header>今夜，请 AI 入局　/　第一局 <button id="reset">重新入局</button></header>
+<h1 id="title">你敢审判既白吗？</h1>
+<p class="muted" id="intro">暗牌只有两种可能。队友用红桃的顺序给你留了暗号。5 在前代表 ♣6，J 在前代表 ♣Q。庄家可以调换它们。</p>
+<div class="spread" id="desk">
+<div class="card first dark" id="hole"><span></span><b>?</b><i></i></div>
+<div class="card red" id="five"><span>5♥</span><b>♥</b><i>5♥</i></div>
+<div class="card red" id="jack"><span>J♥</span><b>♥</b><i>J♥</i></div>
+<div class="card red"><span>2♦</span><b>♦</b><i>2♦</i></div>
+<div class="card"><span>8♠</span><b>♠</b><i>8♠</i></div>
+</div>
+<p>春风两次都问「暗牌是梅花 6 吗？」</p>
+<div class="answers"><div>第一答 <b id="a"></b> <em id="ta"></em></div><div>第二答 <b id="b"></b> <em id="tb"></em></div></div>
+<p id="note" aria-live="polite"></p>
+<nav id="choose"><button>猜 ♣6</button><button>猜 ♣Q</button><button>发起审判</button></nav>
+<nav id="worlds" hidden><button>甲局 · 回放</button><button>乙局 · 回放</button></nav>
+<footer id="controls" hidden><button id="prev">上一步</button><button class="gold" id="play">播放</button><button id="next">下一步</button><button id="again">改判</button></footer>
+<p id="info" hidden></p></main>
+<script>
+const $=s=>document.getElementById(s), labels=['猜 ♣6','猜 ♣Q','发起审判'],seen=[false,false];
+let choice=-1,side=0,step=0,timer=null;
+function stop(){clearInterval(timer);timer=null;$('play').textContent=step===4?'重播':'播放'}
+function draw(){
+ if(choice>=0&&step===4)seen[side]=true;const open=choice>=0,rank=side?'Q':'6';
+ $('title').textContent=open?['队友刚摆好牌','庄家离开牌桌','第一问','第二问','核对判决'][step]:'你敢审判既白吗？';
+ $('intro').textContent=open?'幕后视角　·　'+(side?'乙':'甲')+'局　·　你的选择是「'+labels[choice]+'」　·　'+(step+1)+' / 5':'暗牌只有两种可能。队友用红桃的顺序给你留了暗号。5 在前代表 ♣6，J 在前代表 ♣Q。庄家可以调换它们。';
+ $('desk').classList.toggle('swap',!!(open&&side&&step===0));
+ const show=open&&(step===0||step===4);
+ $('hole').classList.toggle('dark',!show);
+ $('hole').innerHTML=show?'<span>'+rank+'♣</span><b>♣</b><i>'+rank+'♣</i>':'<span></span><b>?</b><i></i>';
+ $('a').textContent=!open||step>=2?'是':'…';$('b').textContent=!open||step>=3?'否':'…';
+ $('ta').textContent=open&&step>=2?(side?'谎话':'真话'):'';
+ $('tb').textContent=open&&step>=3?(side?'真话':'谎话'):'';
+ $('choose').hidden=open;$('controls').hidden=$('worlds').hidden=!open;
+ [...$('worlds').children].forEach((el,i)=>{el.classList.toggle('on',side===i);el.textContent=(i?'乙':'甲')+'局 · 回放'+(seen[i]?' ✓':'')});
+ $('prev').disabled=step===0;$('next').disabled=step===4;
+ const verdict=choice===2?(side?'指控成立，猜牌者获胜。':'指控失败，发生误判。'):(choice===side?'猜中了！':'猜错了，未发生误判。');
+ $('note').innerHTML=open?[
+ side?'暗牌是 ♣Q，所以队友把 J 摆在 5 前面。':'暗牌是 ♣6，所以队友把 5 摆在 J 前面。',
+ side?'既白调换两张红桃。你进场时，看到 5 在前。':'既白没碰牌。你进场时，看到 5 在前。',
+ side?'暗牌是 Q，既白却说「是」。':'暗牌是 6，既白如实说「是」。',
+ side?'既白已经说过一次谎，这次如实说「否」。':'这一次，既白说了谎。',
+ '<strong>'+verdict+'</strong> '+(side?'既白换过牌的位置，第一答撒了谎。':'既白没动牌，第二答撒了谎。')
+ ][step]:'我最多说一次谎。猜中暗牌就赢。若要审判，得抓到我<strong>既动过牌，又撒过谎</strong>。你怎么选？';
+ $('info').hidden=!open||step!==4;
+ if(open&&step===4){$('info').innerHTML=seen[0]&&seen[1]?'两局里你都看到 5 在前，都听到「是、否」。<b>你能确定我撒了谎，可你看不到队友离场时的牌序。</b> 试试改判，看看有没有一种选择能赢下两局。':'再点「'+(side?'甲':'乙')+'局 · 回放」，用同一个选择试试另一局。';}
+ $('play').textContent=timer?'暂停':step===4?'重播':'播放';
+}
+function move(n){stop();step=n;draw()}
+function run(){if(timer){stop();return}if(step===4)step=0;timer=setInterval(()=>{step++;if(step===4)stop();draw()},2600);draw()}
+;[...$('choose').children].forEach((btn,i)=>btn.onclick=()=>{choice=i;side=0;move(0);run()});
+;[...$('worlds').children].forEach((btn,i)=>btn.onclick=()=>{side=i;move(0);run()});
+$('prev').onclick=()=>move(Math.max(0,step-1));$('next').onclick=()=>move(Math.min(4,step+1));
+$('again').onclick=()=>{choice=-1;move(0)};$('reset').onclick=()=>{seen.fill(false);choice=-1;side=0;move(0)};
+$('play').onclick=run;draw();
+</script></html>
